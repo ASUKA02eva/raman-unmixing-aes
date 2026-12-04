@@ -1,0 +1,38 @@
+# Python 3.10-3.12 (tested with Python 3.12.7)
+#
+# IMPORTANT: this project calls tf.optimizers.legacy.Adam. TensorFlow >= 2.16
+# ships Keras 3, where that API is only available through the tf-keras package.
+# Set the following environment variable before running any script/notebook:
+#   Windows PowerShell : $env:TF_USE_LEGACY_KERAS = "1"
+#   Windows CMD        : set TF_USE_LEGACY_KERAS=1
+#   Linux / macOS      : export TF_USE_LEGACY_KERAS=1
+
+# --- Scientific / plotting stack -------------------------------------------
+numpy==1.26.4
+scipy==1.12.0
+pandas==2.2.2
+matplotlib==3.9.2
+seaborn==0.13.2
+scikit-learn==1.5.1
+scikit-image==0.24.0
+
+# --- Raman spectroscopy -----------------------------------------------------
+ramanspy==0.2.10
+# RamanSPy dependencies pinned to versions compatible with numpy 1.26
+cvxopt==1.3.3
+pybaselines==1.2.1
+pysptools==0.15.0
+renishawWiRE==0.1.16
+wget==3.2
+
+# --- Deep learning ----------------------------------------------------------
+# TensorFlow 2.16 is the first release supporting Python 3.12 on Windows.
+# numpy must stay < 2.0 for this TensorFlow version.
+tensorflow==2.16.2
+tf-keras==2.16.0
+keras==3.3.3
+
+# --- Notebook environment ---------------------------------------------------
+ipython==8.27.0
+ipykernel==6.28.0
+jupyterlab==4.2.5

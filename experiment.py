@@ -11,6 +11,28 @@ import ramanspy as rpy
 import autoencoders
 import unmix
 
+"""
+==========================================================================================================================================
+endmembers-端元 abundances-丰度 gt-ground truth-真实值
+metrics-指标 derived-推导到的 asc(abundance sum-to-constraint)-丰度和约束(即所有端元丰度和为1)
+
+
+
+
+
+
+
+
+
+==========================================================================================================================================
+"""
+
+
+
+
+
+
+
 
 def _summarise_results(gt_endmembers, gt_abundances, predicted_endmembers, predicted_abundances, model_names, colors, endmembers_normalize=False, experiment_folder=None):
     os.makedirs(os.path.join(experiment_folder, 'endmembers'), exist_ok=True)
