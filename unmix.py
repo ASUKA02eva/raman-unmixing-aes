@@ -244,13 +244,7 @@ def init_models(spectral_size, num_endmembers, decoder_type='linear', include_co
     return methods
 
 
-def _ae_unmixing(model, spectra, *, epochs, verbose, loss=autoencoders.SAD, learning_rate=0.001, checkpoint_path=None):
-    """
-    新增参数
-    ----------
-    checkpoint_path: str, optional
-        最优权重保存路径（如 './weights/best_model.h5'），传 None 则不保存，和原行为一致
-    """
+def _ae_unmixing(model, spectra, *, epochs, verbose, loss=autoencoders.SAD, learning_rate=0.001):
     if not isinstance(spectra, list):
         spectra = [spectra]
 
@@ -260,41 +254,7 @@ def _ae_unmixing(model, spectra, *, epochs, verbose, loss=autoencoders.SAD, lear
     np.random.shuffle(spectral_data_concat)
 
     model.compile(optimizer=tf.optimizers.legacy.Adam(learning_rate=learning_rate), loss=loss)
-
-    # ====================== 新增：最优权重保存回调 ======================
-    callbacks = []
-    if checkpoint_path is not None:
-        # 确保保存目录存在
-        os.makedirs(os.path.dirname(checkpoint_path), exist_ok=True)
-        
-        # 直接通过 tf 完整路径调用，无需单独导入
-        checkpoint_callback = tf.keras.callbacks.ModelCheckpoint(
-            filepath=checkpoint_path,
-            monitor="loss",          # 监控训练集的重构损失
-            save_best_only=True,     # 只保留历史最优的权重文件
-            save_weights_only=True,  # 只保存权重（子类化模型推荐方式）
-            verbose=verbose
-        )
-        callbacks.append(checkpoint_callback)
-    # ===================================================================
-
-
-    # 训练时传入回调列表
-    model.fit(
-        spectral_data_concat, 
-        spectral_data_concat, 
-        epochs=epochs, 
-        verbose=verbose,
-        callbacks=callbacks
-    )
-
-    # ====================== 新增：训练结束后加载最优权重 ======================
-    # 保证后续提取端元、推理丰度用的是训练过程中效果最好的参数
-    if checkpoint_path is not None:
-        model.load_weights(checkpoint_path)
-        if verbose:
-            print(f"Loaded best weights from: {checkpoint_path}")
-    # =======================================================================
+    model.fit(spectral_data_concat, spectral_data_concat, epochs=epochs, verbose=verbose)
 
     # get endmembers
     endmembers = model.get_endmembers()
@@ -307,18 +267,33 @@ def _ae_unmixing(model, spectra, *, epochs, verbose, loss=autoencoders.SAD, lear
 
 
 
-def unmixing(model, data, epochs=10, verbose=0, ae_loss=autoencoders.SAD, checkpoint_path=None):
+def unmixing(model, data, epochs=10, verbose=0, ae_loss=autoencoders.SAD):
     """
-    统一解混入口
+    A function that performs unmixing using either an autoencoder or a conventional method.
+
+
+    Parameters
+    ----------
+    model: ramanspy.analysis.AnalysisStep or UnmixingAE
+        The model to use for unmixing.
+    data: ramanspy.SpectralContainer or list[ramanspy.SpectralContainer]
+        The data to unmix.
+    epochs: int, optional
+        The number of epochs to train the autoencoder for. Default is 10.
+    verbose: int, optional
+        The verbosity level. Default is 0.
+    ae_loss: callable, optional
+        The loss function to use for the autoencoder. Default is autoencoders.SAD.
+
+    Returns
+    -------
+    endmembers: list[np.ndarray]
+        The estimated endmembers.
+    abundance_maps: np.ndarray or list[np.ndarray]
+        The estimated abundance maps.
     """
     if isinstance(model, autoencoders._UnmixingAE):
-        abundance_maps, endmembers = _ae_unmixing(
-            model, data, 
-            epochs=epochs, 
-            verbose=verbose, 
-            loss=ae_loss,
-            checkpoint_path=checkpoint_path  # 透传保存路径
-        )
+        abundance_maps, endmembers = _ae_unmixing(model, data, epochs=epochs, verbose=verbose, loss=ae_loss)
 
         # move channels to the last axis to comply with ramanspy unmixing
         abundance_maps = [np.moveaxis(abundance_map, -1, 0) for abundance_map in abundance_maps]
